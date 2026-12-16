@@ -3,17 +3,22 @@
 
 Only needed after changing albums.json or the shared layout below. Text inside
 <main> on the ordinary pages is kept as it is, so edit those pages directly.
-Needs Python 3 and Pillow. Originals are read from old_site/ and never changed.
+Needs Python 3 and Pillow.
+
+To add photos, put the originals in originals/<album slug>/. Existing albums use
+the web-size copies already in photos/, so their originals are not needed.
 """
 import html
 import json
 import re
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
-ORIGINALS = ROOT / "old_site/foe418.org/wp-content/gallery"
+ORIGINALS = ROOT / "originals"
+ALBUMS = Path(__file__).parent / "albums.json"
 NAME = "Fraternal Order Of Eagles"
 LARGE, THUMB = (1600, 1600), (480, 320)
 
@@ -82,8 +87,35 @@ def web_name(name):
     return re.sub(r"[^a-z0-9]+", "-", Path(name).stem.lower()).strip("-") + ".jpg"
 
 
+def find_photos(album):
+    """Add photos newly placed in originals/ to the album's list, then check that
+    every listed photo has either its web-size copies or its original."""
+    slug = album["slug"]
+    listed = album.setdefault("photos", [])
+    folder = ORIGINALS / slug
+    if folder.is_dir():
+        files = sorted(p.name for p in folder.iterdir() if p.is_file() and p.name[0] != ".")
+        bad = [n for n in files if Path(n).suffix.lower() not in (".jpg", ".jpeg", ".png")]
+        if bad:
+            sys.exit(f"{slug}: only .jpg and .png photos work, please convert: {', '.join(bad)}")
+        listed += [n for n in files if n not in listed]
+    if not listed:
+        sys.exit(f"{slug}: no photos. Put the originals in originals/{slug}/")
+    names = [web_name(n) for n in listed]
+    if len(set(names)) != len(names):
+        twice = sorted({n for n in names if names.count(n) > 1})
+        sys.exit(f"{slug}: several photos would get the same name, please rename: {', '.join(twice)}")
+    web = ROOT / "photos" / slug
+    missing = [p for p, n in zip(listed, names) if not (folder / p).exists()
+               and not ((web / n).exists() and (web / "thumbs" / n).exists())]
+    if missing:
+        sys.exit(f"{slug}: not found in originals/{slug}/: {', '.join(missing)}")
+
+
 def save_photo(src, large, thumb):
     """Write web-size copies, without camera metadata. Skips up-to-date files."""
+    if not src.exists():  # find_photos made sure the copies are there
+        return
     if all(p.exists() and p.stat().st_mtime > src.stat().st_mtime for p in (large, thumb)):
         return
     with Image.open(src) as im:
@@ -99,7 +131,6 @@ def album_body(album):
     folder = ROOT / "photos" / album["slug"]
     (folder / "thumbs").mkdir(parents=True, exist_ok=True)
     names = [web_name(p) for p in album["photos"]]
-    assert len(set(names)) == len(names), f"duplicate photo names in {album['slug']}"
     items = []
     for i, (src, name) in enumerate(zip(album["photos"], names), 1):
         save_photo(ORIGINALS / album["slug"] / src, folder / name, folder / "thumbs" / name)
@@ -111,7 +142,10 @@ def album_body(album):
 
 
 def main():
-    albums = json.loads((Path(__file__).parent / "albums.json").read_text())
+    albums = json.loads(ALBUMS.read_text(encoding="utf-8"))
+    for a in albums:
+        find_photos(a)
+    ALBUMS.write_text(json.dumps(albums, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     for slug, _, title in PAGES:
         if slug == "photo-album":
             body = f"<h1>{title}</h1>\n" + '<div class="text">\n<ul>\n' + "\n".join(

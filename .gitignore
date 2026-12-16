@@ -1,4 +1,5 @@
 old_site/
+originals/
 deploy.conf
 __pycache__/
 # a global ignore rule matches build*

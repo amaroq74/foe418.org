@@ -18,9 +18,20 @@ ssh details (first time only), then run `./deploy.sh`. Use
 |------|---------|
 | `deploy.sh`, `deploy.conf` | Upload script and its settings |
 | `_tools/` | Script and list that create the photo album pages and the menu |
-| `old_site/` | Old WordPress snapshot with the full-size original photos. Not in git: keep a backup |
+| `originals/` | Full-size photos for albums you are adding. Not in git: keep your own backup |
 
-**Add a photo album:** put the photos in
-`old_site/foe418.org/wp-content/gallery/<album-name>/`, add the album to
-`_tools/albums.json`, and run `python3 _tools/build.py`. It makes the web-size
-photos and updates the menu on every page; text on the other pages is kept.
+**Add a photo album** (needs Python 3 with Pillow):
+
+1. Put the full-size .jpg or .png photos in `originals/<album-name>/`, for
+   example `originals/4th-of-july-2027/`. They appear in file-name order.
+2. Add the album to `_tools/albums.json`. The top of the list is shown first:
+
+       {"slug": "4th-of-july-2027", "title": "4th Of July 2027"},
+
+3. Run `python3 _tools/build.py`. It makes the web-size photos, the album page
+   and the menu entries, and fills in the photo list in `albums.json`.
+4. Preview, then run `./deploy.sh`.
+
+To add photos to an existing album, put just the new ones in
+`originals/<album-name>/` and run the same script. Once built, the originals
+are no longer needed here.
