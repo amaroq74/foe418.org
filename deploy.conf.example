@@ -1,0 +1,9 @@
+# Copy this file to deploy.conf and fill in your host's details.
+# deploy.conf stays on your computer; git ignores it.
+DEPLOY_HOST=ssh.example.com
+DEPLOY_USER=myuser
+# The web host's public folder for foe418.org, e.g. public_html
+DEPLOY_DIR=public_html
+# Optional
+#DEPLOY_PORT=22
+#DEPLOY_KEY=$HOME/.ssh/foe418
