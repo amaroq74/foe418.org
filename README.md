@@ -6,7 +6,9 @@ website: `officers/index.html` here is foe418.org/officers/ there.
 **Preview:** double-click `index.html`.
 
 **Change a page:** edit its `index.html`, between `<main>` and `</main>`.
-Colors and layout are in `assets/style.css`.
+Colors and layout are in `assets/style.css`. If you change the address, phone,
+meeting time or hall details, also update the search engine text near the top of
+`_tools/build.py` and run `python3 _tools/build.py`.
 
 **Publish:** copy `deploy.conf.example` to `deploy.conf` and fill in the host's
 ssh details (first time only), then run `./deploy.sh`. Use

@@ -28,7 +28,7 @@ source ./deploy.conf
 # Upload only the website itself: top-level pages, the shared folders, and any
 # folder that has an index.html. Everything else here (old_site, _tools, this
 # script, ...) is private and must never be sent.
-items=(index.html favicon.ico assets photos)
+items=(index.html favicon.ico robots.txt sitemap.xml assets photos)
 for page in */index.html; do
   folder=${page%/index.html}
   case $folder in

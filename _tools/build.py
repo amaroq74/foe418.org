@@ -27,6 +27,70 @@ PAGES = [("", "Home", "Welcome"), ("officers", "Officers", "Officers"),
          ("hall-rental", "Hall Rental", "Hall Rental"),
          ("links", "Links", "Links"), ("contact-us", "Contact Us", "Contact Us")]
 
+# For search engines, AI tools and link previews. Keep in step with the pages.
+SITE = "https://foe418.org/"
+DESCRIPTIONS = {
+    "": "Fraternal Order of Eagles Aerie 418 in Redwood City, California. Meetings are held "
+        "on the 2nd Tuesday of each month; doors open at 6:30pm.",
+    "officers": "Names and photos of the officers of Fraternal Order of Eagles Aerie 418 in "
+                "Redwood City, California.",
+    "photo-album": "Photo albums from Fraternal Order of Eagles Aerie 418 in Redwood City: 4th of "
+                   "July, Halloween and Christmas parties, initiations and work parties.",
+    "hall-rental": "Rent the Eagles hall in downtown Redwood City: 165 persons dining or 352 in "
+                   "assembly, full kitchen, tables and chairs, and plenty of parking.",
+    "links": "Links to Fraternal Order of Eagles and Redwood City community websites.",
+    "contact-us": "Contact Fraternal Order of Eagles Aerie 418: 1575 Marshall St., Redwood City, "
+                  "California. Phone 650-361-9791. Map and driving directions.",
+}
+CONTACT = {
+    "telephone": "+1-650-361-9791",
+    "address": {"@type": "PostalAddress", "streetAddress": "1575 Marshall St.",
+                "addressLocality": "Redwood City", "addressRegion": "CA",
+                "postalCode": "94064", "addressCountry": "US"},
+}
+STRUCTURED = {
+    "": {"@context": "https://schema.org", "@type": "Organization", "@id": SITE + "#aerie",
+         "name": "Fraternal Order of Eagles, Aerie 418", "alternateName": "FOE 418",
+         "url": SITE, "logo": SITE + "assets/header11.jpg", "email": "president@foe418.org",
+         **CONTACT, "parentOrganization": {"@type": "Organization",
+                                           "name": "Fraternal Order of Eagles",
+                                           "url": "https://www.foe.com/"}},
+    "hall-rental": {"@context": "https://schema.org", "@type": "EventVenue",
+                    "name": "Eagles Hall, Aerie 418", "url": SITE + "hall-rental/",
+                    "image": SITE + "assets/hall1.jpg", "maximumAttendeeCapacity": 352, **CONTACT},
+}
+
+
+def head_tags(path, title, description):
+    """Description, preferred address, link preview and structured data."""
+    url = SITE + (path + "/" if path else "")
+    image = SITE + "assets/" + ("hall1.jpg" if path == "hall-rental" else "header11.jpg")
+    esc = html.escape
+    tags = [f'<meta name="description" content="{esc(description)}">',
+            f'<link rel="canonical" href="{url}">',
+            '<meta property="og:type" content="website">',
+            f'<meta property="og:site_name" content="{NAME}, Aerie 418">',
+            f'<meta property="og:title" content="{esc(title)}">',
+            f'<meta property="og:description" content="{esc(description)}">',
+            f'<meta property="og:url" content="{url}">',
+            f'<meta property="og:image" content="{image}">']
+    if path in STRUCTURED:
+        data = json.dumps(STRUCTURED[path], indent=1).replace("</", "<\\/")
+        tags.append(f'<script type="application/ld+json">\n{data}\n</script>')
+    return "\n".join(tags)
+
+
+def write_crawler_files(albums):
+    """robots.txt welcomes every crawler; sitemap.xml lists every page."""
+    paths = [slug for slug, _, _ in PAGES] + [f"photo-album/{a['slug']}" for a in albums]
+    urls = "\n".join(f"<url><loc>{SITE}{p + '/' if p else ''}</loc></url>" for p in paths)
+    (ROOT / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}\n</urlset>\n')
+    (ROOT / "robots.txt").write_text(
+        "# All crawlers are welcome, including search engines and AI tools.\n"
+        f"User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n")
+
 
 def menu(path, root, albums):
     def link(target, label):
@@ -44,7 +108,7 @@ def menu(path, root, albums):
     return "\n".join(rows)
 
 
-def write_page(path, title, body, albums):
+def write_page(path, title, description, body, albums):
     root = "../" * len(path.split("/")) if path else ""
     tab = f"{title} | {NAME}" if path else f"{NAME} | Aerie 418"
     page = f"""<!DOCTYPE html>
@@ -53,6 +117,7 @@ def write_page(path, title, body, albums):
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(tab)}</title>
+{head_tags(path, title if path else tab, description)}
 <link rel="icon" href="{root}favicon.ico">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,400italic,700,700italic|Varela+Round&amp;display=swap">
 <link rel="stylesheet" href="{root}assets/style.css">
@@ -154,10 +219,13 @@ def main():
         else:
             old = (ROOT / slug / "index.html").read_text(encoding="utf-8")
             body = re.search(r"<main[^>]*>(.*)</main>", old, re.S)[1]
-        write_page(slug, title, body, albums)
+        write_page(slug, title, DESCRIPTIONS[slug], body, albums)
     for a in albums:
         write_page(f"photo-album/{a['slug']}", a["title"],
+                   f"{a['title']}: {len(a['photos'])} photos from Fraternal Order of Eagles "
+                   "Aerie 418 in Redwood City, California.",
                    f"<h1>{html.escape(a['title'])}</h1>\n{album_body(a)}", albums)
+    write_crawler_files(albums)
     print(f"Built {len(PAGES) + len(albums)} pages, {sum(len(a['photos']) for a in albums)} photos")
 
 

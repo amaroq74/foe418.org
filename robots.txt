@@ -1,0 +1,5 @@
+# All crawlers are welcome, including search engines and AI tools.
+User-agent: *
+Allow: /
+
+Sitemap: https://foe418.org/sitemap.xml
