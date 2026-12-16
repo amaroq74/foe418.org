@@ -1,28 +1,26 @@
 # foe418.org
 
-Plain HTML version of the Aerie 418 website, replacing the old WordPress site.
+Plain HTML website for Aerie 418. This folder is laid out exactly like the
+website: `officers/index.html` here is foe418.org/officers/ there.
 
-`site/` is the website itself: its folders match the site's addresses, so
-`site/officers/index.html` is foe418.org/officers/.
+**Preview:** double-click `index.html`.
 
-**To publish:** copy `deploy.conf.example` to `deploy.conf` and fill in the
-host's ssh details (first time only), then run `./deploy.sh`. It rebuilds the
-site and uploads what changed. `./deploy.sh --dry-run` shows what would be
-sent. The host needs ssh access and rsync, but no database or PHP.
-Never upload `old_site/`: it contains the old WordPress configuration file.
+**Change a page:** edit its `index.html`, between `<main>` and `</main>`.
+Colors and layout are in `assets/style.css`.
 
-**To change something:** edit the files below, then run `./deploy.sh`. Do not
-edit `site/` directly; a rebuild overwrites it.
+**Publish:** copy `deploy.conf.example` to `deploy.conf` and fill in the host's
+ssh details (first time only), then run `./deploy.sh`. Use
+`./deploy.sh --dry-run` to see what would be sent. The host needs ssh and rsync.
 
-| What | Where |
-|------|-------|
-| Page text (officers, hall rental, ...) | `pages/` |
-| Colors, layout, banner, portraits | `assets/` |
-| Photo albums and photo order | `albums.json` |
+## Not part of the website (never uploaded)
 
-**To add an album:** put the photos in
-`old_site/foe418.org/wp-content/gallery/<album-name>/` and add an entry to
-`albums.json`. The menu and album list update themselves.
+| What | Purpose |
+|------|---------|
+| `deploy.sh`, `deploy.conf` | Upload script and its settings |
+| `_tools/` | Script and list that create the photo album pages and the menu |
+| `old_site/` | Old WordPress snapshot with the full-size original photos. Not in git: keep a backup |
 
-Keep a backup of `old_site/`: it holds the full-size original photos and is
-not stored in git.
+**Add a photo album:** put the photos in
+`old_site/foe418.org/wp-content/gallery/<album-name>/`, add the album to
+`_tools/albums.json`, and run `python3 _tools/build.py`. It makes the web-size
+photos and updates the menu on every page; text on the other pages is kept.

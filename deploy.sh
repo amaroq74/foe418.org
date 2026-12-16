@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Rebuild the site and upload it to the web host over ssh.
+# Upload the website to the web host over ssh.
 #
 #   ./deploy.sh             upload new and changed files
 #   ./deploy.sh --dry-run   show what would be uploaded, change nothing
-#   ./deploy.sh --delete    also remove files on the host that are not in site/
-#                           (try it with --dry-run first)
+#   ./deploy.sh --delete    also remove pages and photos on the host that were
+#                           removed here (try it with --dry-run first)
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
@@ -25,19 +25,20 @@ source ./deploy.conf
 : "${DEPLOY_USER:?is not set in deploy.conf}"
 : "${DEPLOY_DIR:?is not set in deploy.conf}"
 
-# The original photos are not in git. Without them, upload site/ as committed.
-if [[ -d old_site/foe418.org/wp-content/gallery ]]; then
-  python3 build.py
-else
-  echo "Original photos not found; uploading site/ without rebuilding."
-fi
-[[ -f site/index.html ]] || { echo "site/index.html is missing; nothing uploaded." >&2; exit 1; }
+# Upload only the website itself: top-level pages, the shared folders, and any
+# folder that has an index.html. Everything else here (old_site, _tools, this
+# script, ...) is private and must never be sent.
+items=(index.html favicon.ico assets photos)
+for page in */index.html; do
+  folder=${page%/index.html}
+  case $folder in
+    old_site|_*|assets|photos) ;;
+    *) items+=("$folder") ;;
+  esac
+done
 
 ssh_command="ssh -p ${DEPLOY_PORT:-22}"
 [[ -n ${DEPLOY_KEY:-} ]] && ssh_command+=" -i '$DEPLOY_KEY'"
 
-# .well-known (https certificates) and .htaccess belong to the host: never deleted.
-rsync -rltvz --chmod=D755,F644 \
-  --exclude=/.well-known --exclude=/.htaccess --exclude=/cgi-bin \
-  ${options[@]+"${options[@]}"} \
-  -e "$ssh_command" site/ "$DEPLOY_USER@$DEPLOY_HOST:${DEPLOY_DIR%/}/"
+rsync -rltvz --chmod=D755,F644 ${options[@]+"${options[@]}"} \
+  -e "$ssh_command" "${items[@]}" "$DEPLOY_USER@$DEPLOY_HOST:${DEPLOY_DIR%/}/"
